@@ -8,11 +8,20 @@
 </defs>
 <g clip-path="url(#card)"><g transform="translate(0 0) scale(1)">
 <rect x="-600" y="-600" width="1712" height="944" fill="url(#sky)"/>
-<rect x="96" y="176" width="176" height="20" rx="10" fill="#fff" opacity=".78"/>
-       <rect x="262" y="214" width="150" height="16" rx="8" fill="#fff" opacity=".5"/>
-       <rect x="132" y="250" width="104" height="12" rx="6" fill="#fff" opacity=".32"/>
-<circle cx="256" cy="344" r="170" fill="url(#glow)"/>
-<path d="M160 344a96 96 0 0 1 192 0z" fill="url(#sun)"/>
+<!-- two soft cloud puffs (overlapping ellipses, rounded ends) instead of flat bars -->
+<g fill="#fff">
+<ellipse cx="118" cy="152" rx="72" ry="22" opacity=".78"/>
+<ellipse cx="162" cy="138" rx="56" ry="26" opacity=".8"/>
+<ellipse cx="200" cy="154" rx="46" ry="18" opacity=".55"/>
+</g>
+<g fill="#fff">
+<ellipse cx="356" cy="118" rx="58" ry="18" opacity=".55"/>
+<ellipse cx="392" cy="106" rx="44" ry="21" opacity=".6"/>
+<ellipse cx="424" cy="120" rx="36" ry="15" opacity=".4"/>
+</g>
+<circle cx="256" cy="252" r="170" fill="url(#glow)"/>
+<!-- full sun disc, raised so the whole disc reads above the horizon -->
+<circle cx="256" cy="252" r="84" fill="url(#sun)"/>
 <rect x="-600" y="344" width="1712" height="900" fill="url(#sea)"/>
 <rect x="-600" y="342" width="1712" height="5" fill="#ffd993" opacity=".9"/>
 <rect x="196" y="372" width="120" height="10" rx="5" fill="#ffc46a" opacity=".75"/>

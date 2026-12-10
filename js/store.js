@@ -23,6 +23,7 @@ const ENUM = {
   vis: ['km', 'mi'],
   aqi: ['us', 'eu'],
   effects: ['auto', 'on', 'off'],
+  consensus: ['on', 'off'],
 };
 const BOOL = ['hour12'];
 
@@ -41,6 +42,7 @@ function defaults() {
     vis: us ? 'mi' : 'km',
     aqi: 'us',
     effects: 'auto',
+    consensus: 'on',
   };
 }
 
@@ -56,7 +58,7 @@ function validValue(key, v) {
 const OLD_PREFIX = 'nimbus3.';
 const LEGACY_KEYS = ['nimbus_settings', 'nimbus_install_dismissed'];
 const DROPPED_PREFIX = 'skyview1.photo.'; // 1.0.0 builds that cached background-photo lookups left these behind
-const SETTING_KEYS = ['lang', 'theme', 'digits', 'hour12', 'temp', 'wind', 'precip', 'pressure', 'vis', 'aqi', 'effects'];
+const SETTING_KEYS = ['lang', 'theme', 'digits', 'hour12', 'temp', 'wind', 'precip', 'pressure', 'vis', 'aqi', 'effects', 'consensus'];
 
 function migrateLegacy() {
   const hasNew = ls.get(K.settings, null) !== null || ls.get(K.places, null) !== null;
@@ -191,7 +193,7 @@ export function clearRecents() {
 /* -------------------------------------------------------------------- cache
    One entry per place: { v, t, forecast, air }. Newest 8 are kept; an entry of another shape (v) is ignored. */
 const MAX_CACHE = 8;
-export const CACHE_V = 1;
+export const CACHE_V = 2; // v2: consensus forecasts carry consensus/modelsDaily, so v1 single-model entries are refetched
 
 export function cacheGet(key) {
   const e = ls.get(K.cache + key, null);

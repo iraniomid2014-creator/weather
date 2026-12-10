@@ -323,7 +323,7 @@ async function refresh({ force = false, auto = false } = {}) {
         render();
       }, SLOW_MS);
   try {
-    const fc = await api.getForecast(place, { signal: ctl.signal });
+    const fc = await api.getForecast(place, { signal: ctl.signal, consensus: S.consensus !== 'off' });
     if (ctl.signal.aborted || state.place.key !== place.key) return;
     state.data = fc;
     state.fetchedAt = fc.fetchedAt;

@@ -242,6 +242,8 @@ export default {
   'set.digits': 'Digits',
   'set.effects': 'Weather effects',
   'set.effectsSub': 'Clouds, stars, rain, snow, lightning and frosted glass. Turned off automatically on low-power devices.',
+  'set.consensus': 'Multi-model forecast',
+  'set.consensusSub': 'Several global models (best_match, Canada’s GDPS, ECMWF and ICON) are combined for a more accurate forecast.',
   'set.fxAuto': 'Auto',
   'set.fxOn': 'On',
   'set.fxOff': 'Off',
@@ -286,6 +288,7 @@ export default {
   'daily.detail': 'Details for {day}',
 
   'wk.pop': 'Chance of rain',
+  'wk.models': 'Models',
   'wk.cloud': 'Cloud cover in daylight',
   'wk.sun': 'Sunshine',
 

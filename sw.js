@@ -9,7 +9,7 @@
    This file keeps its name (sw.js) on purpose: the previous app (Nimbus) registered the same path, so browsers that have it
    find this version there, install it beside the old one and offer the update. */
 const VERSION = '1.0.0';
-const BUILD = 11; // 1 = the first 1.0.0 that went out; raise by one for every later drop of files
+const BUILD = 13; // 1 = the first 1.0.0 that went out; raise by one for every later drop of files
 const CACHE = `skyview-shell-${VERSION}-b${BUILD}`;
 
 const PRECACHE = [

@@ -244,6 +244,8 @@ export default {
   'set.digits': 'ارقام',
   'set.effects': 'جلوه‌های جوی',
   'set.effectsSub': 'ابر، ستاره، باران، برف، رعدوبرق و شیشه‌ی مات. روی دستگاه‌های ضعیف خودکار خاموش می‌شود.',
+  'set.consensus': 'پیش‌بینی چندمدلی',
+  'set.consensusSub': 'چند مدل جهانی (best_match، GDPS کانادا، ECMWF و ICON) با هم ترکیب می‌شوند تا پیش‌بینی دقیق‌تر شود.',
   'set.fxAuto': 'خودکار',
   'set.fxOn': 'روشن',
   'set.fxOff': 'خاموش',
@@ -288,6 +290,7 @@ export default {
   'daily.detail': 'جزئیات {day}',
 
   'wk.pop': 'احتمال بارش',
+  'wk.models': 'مدل‌ها',
   'wk.cloud': 'ابر در ساعت‌های روشنایی',
   'wk.sun': 'آفتاب',
 

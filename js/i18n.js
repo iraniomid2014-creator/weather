@@ -183,7 +183,16 @@ const noonUTC = (dateStr) => new Date(wallToMs(dateStr.slice(0, 10)) + 12 * 3600
 const primary = () => (lang === 'fa' ? 'fa-IR-u-ca-persian-nu-latn' : 'en-US-u-nu-latn');
 const secondary = () => (lang === 'fa' ? 'fa-IR-u-ca-gregory-nu-latn' : 'en-US-u-nu-latn');
 
-export const weekdayName = (dateStr, style = 'long') => dtf(primary(), { weekday: style }).format(noonUTC(dateStr));
+/* Persian 'short' weekday names: Intl returns the full word for fa ('چهارشنبه'), so use the usual compact forms
+   (۱شنبه … ۵شنبه) instead — long names do not fit a narrow day cell (or a chart label). */
+const FA_WEEKDAY_SHORT = { Saturday: 'شنبه', Sunday: '۱شنبه', Monday: '۲شنبه', Tuesday: '۳شنبه', Wednesday: '۴شنبه', Thursday: '۵شنبه', Friday: 'جمعه' };
+export const weekdayName = (dateStr, style = 'long') => {
+  if (style === 'short' && lang === 'fa') {
+    const en = dtf('en-US-u-nu-latn', { weekday: 'long' }).format(noonUTC(dateStr));
+    return FA_WEEKDAY_SHORT[en] || dtf(primary(), { weekday: style }).format(noonUTC(dateStr));
+  }
+  return dtf(primary(), { weekday: style }).format(noonUTC(dateStr));
+};
 export const dayMonth = (dateStr) => dig(dtf(primary(), { day: 'numeric', month: 'long' }).format(noonUTC(dateStr)));
 /** Day and month for a narrow cell: the Persian month name is short already, the English one is abbreviated ("Nov 9"). */
 export const dayMonthShort = (dateStr) => dig(dtf(primary(), { day: 'numeric', month: lang === 'fa' ? 'long' : 'short' }).format(noonUTC(dateStr)));

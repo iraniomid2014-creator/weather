@@ -580,11 +580,12 @@ html:is([data-sky^='rain'], [data-sky^='storm'], [data-sky^='snow']):not([data-g
 }
 .dcell:hover { background: var(--card-2); }
 .dcell .wx { width: 42px; height: 42px; margin-block: 4px 2px; }
-.d-name { font-weight: 700; font-size: 14px; white-space: nowrap; line-height: 1.5; }
+.d-name { font-weight: 700; font-size: 14px; white-space: nowrap; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .d-name .n-s { display: none; }
 .d-date { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; line-height: 1.4; }
 .d-max { font-size: 18px; font-weight: 700; line-height: 1.5; }
 .d-min { font-size: 15px; color: var(--ink-2); line-height: 1.4; }
+.d-spread { font-size: 11px; color: var(--ink-3, var(--ink-2)); line-height: 1.2; }
 .dcell.today .d-name { color: var(--accent); }
 .dcell.sel .d-date, .dcell.today .d-date { color: var(--ink); }
 .dcell.sel { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: 0 0 24px -10px color-mix(in srgb, var(--accent) 70%, transparent); }
@@ -612,11 +613,12 @@ html:is([data-sky^='rain'], [data-sky^='storm'], [data-sky^='snow']):not([data-g
   .daily { gap: 3px; }
   .daily li { flex: 0 0 calc((100% - 18px) / 7.6); min-width: 0; }
   .dcell { min-width: 0; }
-  html[lang='en'] .d-name .n-f { display: none; }
-  html[lang='en'] .d-name .n-s { display: inline; }
+  /* narrow screens show the short weekday name for every language (fa short forms are ۱شنبه … ۵شنبه, see i18n.js); full names return on desktop */
+  .d-name .n-f { display: none; }
+  .d-name .n-s { display: inline; }
   .dcell { padding: 8px 1px 6px; border-radius: 14px; gap: 1px; }
   .dcell .wx { width: 32px; height: 32px; margin-block: 3px 1px; }
-  .d-name { font-size: clamp(9.5px, 2.9vw, 11px); }
+  .d-name { font-size: clamp(11px, 3.2vw, 12.5px); }
   .d-date { font-size: 10px; color: var(--ink-2); }
   .d-max { font-size: 15px; }
   .d-min { font-size: 12.5px; }

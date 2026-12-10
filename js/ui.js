@@ -15,7 +15,7 @@ const n = (s) => (hasLetters(s) ? esc(s) : `<span class="n">${esc(s)}</span>`);
 const timeRel = (iso, wall) => (iso.slice(0, 10) === wall.slice(0, 10) ? fTime(iso) : `${weekdayName(iso, 'short')} ${fTime(iso)}`);
 
 /* Persistent UI choices (survive re-renders). `day` = index of the selected day in the 14-day ribbon (null = none). */
-export const uiState = { metric: 'temp', hours: 24, day: null, open: new Set() };
+export const uiState = { metric: 'temp', hours: 24, day: null, open: new Set(['now']) }; // 'now' starts open so the current temperature is visible at first glance; onToggle in app.js keeps the Set in sync when the user opens/closes an accordion
 export const ACCORDIONS = [
   ['now', 'sparkle', 'acc.now'],
   ['chart', 'gauge', 'chart.title'],
@@ -93,13 +93,15 @@ export function dailyHTML(v) {
       const nameShort = k === 0 ? name : k === 1 ? t('daily.tomorrowShort') : weekdayName(r.date, 'short');
       const sel = uiState.day === k;
       const label = `${name} ${dayMonth(r.date)}: ${t(`wx.${meta.key}`)}, ${t('hero.hi')} ${fTemp(r.max)}, ${t('hero.lo')} ${fTemp(r.min)}`;
+      const spread = daySpread(v, r.d);
       return `<li><button type="button" class="dcell${sel ? ' sel' : ''}${k === 0 ? ' today' : ''}" data-action="pick-day" data-val="${k}" aria-expanded="${sel}" aria-controls="dday" aria-label="${esc(label)}">
-        <span class="d-name"><span class="n-f">${esc(name)}</span>${getLang() === 'en' ? `<span class="n-s">${esc(nameShort)}</span>` : ''}</span>
+        <span class="d-name"><span class="n-f">${esc(name)}</span><span class="n-s">${esc(nameShort)}</span></span>
         <span class="d-date">${esc(dayMonthShort(r.date))}</span>
         ${wx(meta.sprite)}
         <span class="d-max">${n(fTemp(r.max))}</span>
         <span class="vbar" aria-hidden="true"><i style="--a:${a.toFixed(1)}%;--b:${b.toFixed(1)}%"></i></span>
         <span class="d-min">${n(fTemp(r.min))}</span>
+        ${spread ? `<span class="d-spread">±${n(`${S.temp === 'f' ? Math.round(spread * 1.8) : spread}°`)}</span>` : ''}
         ${popPill(r.pop)}
       </button></li>`;
     })
@@ -112,6 +114,35 @@ export function dailyHTML(v) {
 
 function dayName(date, k) {
   return k === 0 ? t('daily.today') : k === 1 ? t('daily.tomorrow') : weekdayName(date);
+}
+
+/** How far the contributing models disagree on one day's max/min (°C, rounded). 0 when there is no consensus data or the models agree. */
+function daySpread(v, dIdx) {
+  const md = v.data?.modelsDaily;
+  if (!v.data?.consensus?.on || !md) return 0;
+  const maxs = [];
+  const mins = [];
+  for (const m of Object.values(md)) {
+    if (isNum(m?.max?.[dIdx])) maxs.push(m.max[dIdx]);
+    if (isNum(m?.min?.[dIdx])) mins.push(m.min[dIdx]);
+  }
+  if (maxs.length < 2 || mins.length < 2) return 0;
+  const s = Math.max(Math.max(...maxs) - Math.min(...maxs), Math.max(...mins) - Math.min(...mins));
+  return s >= 2 ? Math.round(s) : 0;
+}
+
+/** One day-detail row listing each contributing model's max/min for that day; '' when there is no consensus data. */
+function modelsDD(v, r) {
+  const md = v.data?.modelsDaily;
+  const models = v.data?.consensus?.models;
+  if (!v.data?.consensus?.on || !md || !Array.isArray(models) || !models.length || !r) return '';
+  const parts = models
+    .map((id) => {
+      const m = md[id];
+      return `${id} ${fTemp(m?.max?.[r.d])}/${fTemp(m?.min?.[r.d])}`;
+    })
+    .join(' · ');
+  return `<div><dt>${esc(t('wk.models'))}</dt><dd>${esc(parts)}</dd></div>`;
 }
 
 export function dayDetailHTML(v, k) {
@@ -146,6 +177,7 @@ export function dayDetailHTML(v, k) {
       ${dd(t('wk.uv'), esc(uvTxt))}
       ${dd(t('wk.sun'), isNum(r.sunshine) ? esc(fDuration(r.sunshine)) : '—')}
       ${isNum(r.cloud) ? dd(t('wk.cloud'), n(pct(r.cloud))) : ''}
+      ${modelsDD(v, r)}
     </dl>`;
 }
 
@@ -432,6 +464,7 @@ export function settingsHTML({ canInstall, isIOS, standalone, net }) {
       ${row(t('set.vis'), seg('vis', [['km', 'km', 1], ['mi', 'mi', 1]]))}
       ${row(t('set.hour12'), `<div class="seg" role="radiogroup" aria-label="${esc(t('set.hour12'))}">${[[false, '24h'], [true, '12h']].map(([val, label]) => `<button type="button" role="radio" aria-checked="${S.hour12 === val}" data-action="set" data-key="hour12" data-val="${val}">${label}</button>`).join('')}</div>`)}
       ${row(t('set.aqi'), seg('aqi', [['us', 'US AQI', 1], ['eu', 'EU AQI', 1]]))}
+      ${row(t('set.consensus'), seg('consensus', [['on', 'set.fxOn'], ['off', 'set.fxOff']], t), t('set.consensusSub'))}
     </section>
     <section class="set-group" id="set-net"><h3>${esc(t('set.net'))}</h3>
       ${row(t('set.netTest'), `<button type="button" class="btn" data-action="net-run"${net.running ? ' disabled' : ''}>${ic('wifi')}<span>${esc(netButtonLabel(net))}</span></button>`, t('set.netSub'))}

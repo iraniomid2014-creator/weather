@@ -2,7 +2,7 @@
    Every call is abortable and time-limited. When a data relay is configured (js/config.js) each call has two routes —
    straight to the public service, and through the relay on the app's own site — and the first one to answer wins. */
 import { pkey, STORAGE_PREFIX } from './store.js';
-import { ls } from './util.js';
+import { ls, isNum } from './util.js';
 import { RELAY } from './config.js';
 
 const DIRECT = {
@@ -275,8 +275,71 @@ const DAILY = [
  * `sunshine_duration` is what lets the UI tell a sunny day from a cloudy one (see insights.dayCode). If the server ever
  * rejects that variable (HTTP 400), the request is repeated once without it, so the forecast never fails because of it.
  * `fetchedAt` is when the data was current: a relay that answers from its own copy says how old that copy is.
+ *
+ * Multi-model consensus (default on): the primary forecast is Open-Meteo's best_match, exactly as before. In parallel
+ * three more models are fetched — gem_global (Canada's GDPS/GEM), ecmwf_ifs025 (ECMWF IFS) and icon_seamless (DWD ICON) —
+ * and each hourly/daily value is combined across the models that answered (median for most numbers, mean for rain
+ * probability, mode for weather code, circular mean for wind direction). A secondary model failing, or answering with
+ * missing values, never fails the forecast: it is simply left out of the merge. gfs_seamless is deliberately not
+ * included: for this region it was a clear outlier in live tests.
  */
-export async function getForecast(place, { days = 14, signal } = {}) {
+export const CONSENSUS_MODELS = ['best_match', 'gem_global', 'ecmwf_ifs025', 'icon_seamless'];
+
+/** Median of the finite numbers, or null when there are none. */
+function medianOf(vals) {
+  const xs = vals.filter(isNum).sort((a, b) => a - b);
+  if (!xs.length) return null;
+  const m = Math.floor(xs.length / 2);
+  return xs.length % 2 ? xs[m] : (xs[m - 1] + xs[m]) / 2;
+}
+/** Mean of the finite numbers, rounded, or null when there are none. */
+function meanOf(vals) {
+  const xs = vals.filter(isNum);
+  if (!xs.length) return null;
+  return Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
+}
+/** Most frequent value; on a tie the primary (first) value wins. */
+function modeOf(vals) {
+  const counts = new Map();
+  for (const v of vals) {
+    if (!isNum(v)) continue;
+    counts.set(v, (counts.get(v) || 0) + 1);
+  }
+  if (!counts.size) return null;
+  let best = vals.find(isNum);
+  let bestN = 0;
+  for (const [v, n] of counts) {
+    if (n > bestN) {
+      best = v;
+      bestN = n;
+    }
+  }
+  return best;
+}
+/** Circular mean of directions in degrees; falls back to `fallback` when the directions cancel each other out. */
+function circMeanOf(vals, fallback) {
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (const v of vals) {
+    if (!isNum(v)) continue;
+    const rad = (v * Math.PI) / 180;
+    sx += Math.sin(rad);
+    sy += Math.cos(rad);
+    n++;
+  }
+  if (!n) return null;
+  if (Math.hypot(sx, sy) / n < 0.05) return isNum(fallback) ? fallback : null;
+  return ((Math.atan2(sx, sy) * 180) / Math.PI + 360) % 360;
+}
+
+const validForecastJson = (j) => !!j && !!j.hourly && Array.isArray(j.hourly.time) && !!j.daily && Array.isArray(j.daily.time);
+
+/* Which merge each variable gets. Anything not listed here (is_day, sunrise, sunset, daylight_duration) stays primary. */
+const MEDIAN_HOURLY = ['temperature_2m', 'apparent_temperature', 'relative_humidity_2m', 'dew_point_2m', 'precipitation', 'cloud_cover', 'pressure_msl', 'visibility', 'wind_speed_10m', 'wind_gusts_10m', 'uv_index'];
+const MEDIAN_DAILY = ['temperature_2m_max', 'temperature_2m_min', 'apparent_temperature_max', 'apparent_temperature_min', 'sunshine_duration', 'uv_index_max', 'precipitation_sum', 'precipitation_hours', 'wind_speed_10m_max', 'wind_gusts_10m_max'];
+
+export async function getForecast(place, { days = 14, signal, consensus = true } = {}) {
   const build = (daily) =>
     new URLSearchParams({
       latitude: place.lat.toFixed(4),
@@ -288,19 +351,26 @@ export async function getForecast(place, { days = 14, signal } = {}) {
       forecast_days: String(days),
       forecast_hours: '72',
     });
-  const call = (daily) => request('forecast', build(daily), { signal, timeout: 14000, rounds: 3 });
-  let r;
-  try {
-    r = await call(DAILY);
-  } catch (err) {
-    if (err.kind !== 'bad') throw err;
-    r = await call(DAILY.filter((k) => k !== 'sunshine_duration'));
-  }
+  /* One model, with the sunshine_duration 400 fallback. best_match is the default: no `models` parameter is sent for it. */
+  const callModel = async (modelId, daily, { timeout, rounds }) => {
+    const buildModel = (d) => {
+      const p = build(d);
+      if (modelId !== 'best_match') p.set('models', modelId);
+      return p;
+    };
+    try {
+      return await request('forecast', buildModel(daily), { signal, timeout, rounds });
+    } catch (err) {
+      if (err.kind !== 'bad') throw err;
+      return request('forecast', buildModel(daily.filter((k) => k !== 'sunshine_duration')), { signal, timeout, rounds });
+    }
+  };
+  const r = await callModel('best_match', DAILY, { timeout: 14000, rounds: 3 });
   const j = r.json;
-  if (!j || !j.hourly || !Array.isArray(j.hourly.time) || !j.daily || !Array.isArray(j.daily.time)) {
+  if (!validForecastJson(j)) {
     throw new ApiError('data', 'Unexpected forecast response');
   }
-  return {
+  const base = {
     fetchedAt: Date.now() - r.age,
     days,
     lat: j.latitude,
@@ -311,6 +381,66 @@ export async function getForecast(place, { days = 14, signal } = {}) {
     current: j.current || null,
     hourly: j.hourly,
     daily: j.daily,
+  };
+  const single = { ...base, consensus: { on: false, models: ['best_match'], n: 1 }, modelsDaily: {} };
+  if (!consensus) return single;
+
+  /* Secondaries run in parallel and may all fail: the primary forecast still stands. */
+  const settled = await Promise.allSettled(CONSENSUS_MODELS.slice(1).map((id) => callModel(id, DAILY, { timeout: 12000, rounds: 2 }).then((res) => ({ id, json: res.json }))));
+  const good = [];
+  for (const s of settled) {
+    if (s.status === 'fulfilled' && validForecastJson(s.value.json)) good.push(s.value);
+  }
+  if (!good.length) return single;
+
+  /* Align each secondary to the primary by time string, never by blind index (models cover different horizons). */
+  const align = (other, section) => {
+    const idx = new Map((other[section]?.time || []).map((t, i) => [t, i]));
+    return (time) => (idx.has(time) ? idx.get(time) : -1);
+  };
+  const pick = (arr, i) => (Array.isArray(arr) && i >= 0 ? arr[i] : undefined);
+  const mergeSection = (primary, others, medianKeys, meanKeys, modeKeys, circKeys) => {
+    const out = { ...primary };
+    const times = primary.time || [];
+    for (const key of [...medianKeys, ...meanKeys, ...modeKeys, ...circKeys]) {
+      if (!Array.isArray(primary[key])) continue;
+      out[key] = times.map((time, i) => {
+        const vals = [primary[key][i]];
+        for (const { json, at } of others) vals.push(pick(json[key], at(time)));
+        if (medianKeys.includes(key)) return medianOf(vals);
+        if (meanKeys.includes(key)) return meanOf(vals);
+        if (modeKeys.includes(key)) return modeOf(vals);
+        return circMeanOf(vals, primary[key][i]);
+      });
+    }
+    return out;
+  };
+  const othersH = good.map(({ json }) => ({ json: json.hourly, at: align(json, 'hourly') }));
+  const othersD = good.map(({ json }) => ({ json: json.daily, at: align(json, 'daily') }));
+  const hourly = mergeSection(j.hourly, othersH, MEDIAN_HOURLY, ['precipitation_probability'], ['weather_code'], ['wind_direction_10m']);
+  const daily = mergeSection(j.daily, othersD, MEDIAN_DAILY, ['precipitation_probability_max'], ['weather_code'], ['wind_direction_10m_dominant']);
+
+  /* Daily max/min per contributing model, for the spread hint and the day detail. Hourly values are not stored: the cache must stay small. */
+  const modelsDaily = {};
+  for (const { id, json } of [{ id: 'best_match', json: j }, ...good]) {
+    const at = align(json, 'daily');
+    modelsDaily[id] = {
+      max: j.daily.time.map((time) => {
+        const v = pick(json.daily.temperature_2m_max, at(time));
+        return isNum(v) ? v : null;
+      }),
+      min: j.daily.time.map((time) => {
+        const v = pick(json.daily.temperature_2m_min, at(time));
+        return isNum(v) ? v : null;
+      }),
+    };
+  }
+  return {
+    ...base,
+    hourly,
+    daily,
+    consensus: { on: true, models: ['best_match', ...good.map((g) => g.id)], n: 1 + good.length },
+    modelsDaily,
   };
 }
 
