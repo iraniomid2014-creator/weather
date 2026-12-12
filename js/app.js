@@ -17,6 +17,7 @@ const REFRESH_MS = 12 * 60 * 1000; // auto-refresh while the app stays open
 const AIR_FRESH_MS = 30 * 60 * 1000;
 const SLOW_MS = 7000; // first load still waiting → hint + connection test (a bit more patience on slow IR lines)
 const RETRY_MS = [2500, 6000, 15000, 40000, 90000, 180000]; // recover faster after a brief outage; last value repeats
+const RATE_RETRY_MS = [300000, 600000, 900000]; // a 429 means the per-IP quota is spent: wait minutes, not seconds, or each retry burns more of it
 
 const state = {
   place: null,
@@ -294,9 +295,10 @@ function clearRetry() {
   retryN = 0;
 }
 /** After a failure the app tries again by itself, with growing pauses (see RETRY_MS), so a flaky line recovers without a tap. */
-function scheduleRetry() {
+function scheduleRetry(kind) {
   clearTimeout(retryTimer);
-  const base = RETRY_MS[Math.min(retryN++, RETRY_MS.length - 1)];
+  const steps = kind === 'rate' ? RATE_RETRY_MS : RETRY_MS;
+  const base = steps[Math.min(retryN++, steps.length - 1)];
   retryTimer = setTimeout(() => {
     retryTimer = 0;
     if (!document.hidden) refresh({ force: true, auto: true });
@@ -341,7 +343,7 @@ async function refresh({ force = false, auto = false } = {}) {
     } else {
       state.error = err;
     }
-    if (err?.kind !== 'bad') scheduleRetry();
+    if (err?.kind !== 'bad') scheduleRetry(err?.kind);
   } finally {
     clearTimeout(slowTimer);
     if (refreshCtl === ctl) {

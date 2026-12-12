@@ -339,22 +339,33 @@ const validForecastJson = (j) => !!j && !!j.hourly && Array.isArray(j.hourly.tim
 const MEDIAN_HOURLY = ['temperature_2m', 'apparent_temperature', 'relative_humidity_2m', 'dew_point_2m', 'precipitation', 'cloud_cover', 'pressure_msl', 'visibility', 'wind_speed_10m', 'wind_gusts_10m', 'uv_index'];
 const MEDIAN_DAILY = ['temperature_2m_max', 'temperature_2m_min', 'apparent_temperature_max', 'apparent_temperature_min', 'sunshine_duration', 'uv_index_max', 'precipitation_sum', 'precipitation_hours', 'wind_speed_10m_max', 'wind_gusts_10m_max'];
 
+/* Secondary models only feed the merge, so they ask for less: no `current` block (never merged), no is_day /
+   sunrise / sunset / daylight_duration (kept from the primary), and no days past the model's own horizon
+   (GEM/GDPS runs 10 days, ICON global about 7.5). Open-Meteo weights a call by variables, time span and
+   models, so the lighter secondaries spend noticeably less of the free per-IP quota on every refresh. */
+const SECONDARY_HOURLY = HOURLY.filter((k) => k !== 'is_day');
+const SECONDARY_DAILY = DAILY.filter((k) => !['sunrise', 'sunset', 'daylight_duration'].includes(k));
+const MODEL_DAYS = { gem_global: 10, icon_seamless: 8, ecmwf_ifs025: 14 };
+
 export async function getForecast(place, { days = 14, signal, consensus = true } = {}) {
-  const build = (daily) =>
-    new URLSearchParams({
+  const build = (daily, modelId) => {
+    const secondary = modelId !== 'best_match';
+    const p = new URLSearchParams({
       latitude: place.lat.toFixed(4),
       longitude: place.lon.toFixed(4),
-      current: CURRENT.join(','),
-      hourly: HOURLY.join(','),
+      hourly: (secondary ? SECONDARY_HOURLY : HOURLY).join(','),
       daily: daily.join(','),
       timezone: 'auto',
-      forecast_days: String(days),
+      forecast_days: String(secondary ? Math.min(days, MODEL_DAYS[modelId] ?? days) : days),
       forecast_hours: '72',
     });
+    if (!secondary) p.set('current', CURRENT.join(','));
+    return p;
+  };
   /* One model, with the sunshine_duration 400 fallback. best_match is the default: no `models` parameter is sent for it. */
   const callModel = async (modelId, daily, { timeout, rounds }) => {
     const buildModel = (d) => {
-      const p = build(d);
+      const p = build(d, modelId);
       if (modelId !== 'best_match') p.set('models', modelId);
       return p;
     };
@@ -386,7 +397,7 @@ export async function getForecast(place, { days = 14, signal, consensus = true }
   if (!consensus) return single;
 
   /* Secondaries run in parallel and may all fail: the primary forecast still stands. */
-  const settled = await Promise.allSettled(CONSENSUS_MODELS.slice(1).map((id) => callModel(id, DAILY, { timeout: 12000, rounds: 2 }).then((res) => ({ id, json: res.json }))));
+  const settled = await Promise.allSettled(CONSENSUS_MODELS.slice(1).map((id) => callModel(id, SECONDARY_DAILY, { timeout: 12000, rounds: 2 }).then((res) => ({ id, json: res.json }))));
   const good = [];
   for (const s of settled) {
     if (s.status === 'fulfilled' && validForecastJson(s.value.json)) good.push(s.value);
