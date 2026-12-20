@@ -1,0 +1,7 @@
+# relay configuration holds site-specific settings (and may hold a contact address)
+relay/relay.config.php
+relay/relay.config.json
+relay/cache/
+node_modules/
+*.log
+.DS_Store

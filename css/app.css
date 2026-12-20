@@ -473,7 +473,7 @@ html:not([data-glass='off']) .topbar.is-scrolled { background: color-mix(in srgb
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--card-solid); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 14px; }
 .banner .ic { color: var(--warm); }
 .banner p { flex: 1; min-width: 0; }
-.banner .btn { min-height: 36px; padding-inline: 12px; }
+.banner .btn { min-height: 40px; padding-inline: 12px; }
 .banner.info .ic { color: var(--accent); }
 
 /* Install card: fixed to the bottom edge, so it never pushes the forecast around. Opacity + transform only. */
@@ -680,12 +680,13 @@ html:is([data-sky^='rain'], [data-sky^='storm'], [data-sky^='snow']):not([data-g
 .now-cond { text-align: center; font-size: 21px; font-weight: 700; }
 .now-sub { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 15px; margin-block-start: 4px; }
 .now-sub b { color: var(--ink); font-weight: 600; }
+.cons-note { text-align: center; }
 .now-sum { text-align: center; max-width: 52ch; margin: 8px auto 0; color: var(--ink-2); font-size: 15px; }
 
 /* ------------------------------------------------------------------ chart */
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-block: 2px 10px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
-.chip { flex: none; min-height: 38px; padding-inline: 14px; border-radius: 999px; background: var(--card-2); color: var(--ink-2); font-size: 14px; font-weight: 500; border: 1px solid transparent; transition: background 0.15s, color 0.15s; }
+.chip { flex: none; min-height: 40px; padding-inline: 14px; border-radius: 999px; background: var(--card-2); color: var(--ink-2); font-size: 14px; font-weight: 500; border: 1px solid transparent; transition: background 0.15s, color 0.15s; }
 .chip:hover { background: var(--accent-soft); }
 .chip[aria-checked='true'] { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .chart-wrap { position: relative; width: 100%; height: 220px; touch-action: pan-y; border-radius: 12px; outline-offset: 4px; }
@@ -720,10 +721,10 @@ html:is([data-sky^='rain'], [data-sky^='storm'], [data-sky^='snow']):not([data-g
 
 /* ------------------------------------------------------- controls (seg etc.) */
 .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 14px; background: var(--card-2); max-width: 100%; }
-.seg button { min-height: 38px; padding-inline: 14px; border-radius: 11px; font-size: 14px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.seg button { min-height: 40px; padding-inline: 14px; border-radius: 11px; font-size: 14px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-checked='true'] { background: var(--accent); color: var(--accent-ink); font-weight: 700; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
-.seg.sm button { min-height: 32px; padding-inline: 10px; font-size: 13px; }
+.seg.sm button { min-height: 40px; padding-inline: 10px; font-size: 13px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--tap); padding-inline: 18px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 15px; transition: filter 0.15s, transform 0.1s; }
 .btn:hover { filter: brightness(1.08); }
 .btn:active { transform: scale(0.98); }
@@ -735,11 +736,6 @@ html:is([data-sky^='rain'], [data-sky^='storm'], [data-sky^='snow']):not([data-g
 .btn[aria-pressed='true'] { color: var(--warm); }
 .btn[aria-pressed='true'] .ic path { fill: currentColor; }
 .btn[disabled] { opacity: 0.55; cursor: progress; }
-.select { min-height: var(--tap); padding-inline: 12px; border-radius: 12px; background: var(--card-solid); border: 1px solid var(--line); color: var(--ink); max-width: 100%; }
-.switch { position: relative; width: 52px; height: 32px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); flex: none; transition: background 0.2s; }
-.switch::after { content: ''; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); transition: inset-inline-start 0.2s, background 0.2s; }
-.switch[aria-checked='true'] { background: var(--accent); border-color: transparent; }
-.switch[aria-checked='true']::after { inset-inline-start: 23px; background: var(--accent-ink); }
 
 /* ---------------------------------------------------------------- details */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -815,7 +811,7 @@ dialog.sheet::backdrop { background: rgba(3, 10, 20, 0.66); }
 .set-row .sub { display: block; font-size: 12px; color: var(--ink-3); font-weight: 400; line-height: 1.5; }
 .set-row .seg { margin-inline-start: auto; }
 .credits { display: grid; gap: 2px; font-size: 13px; color: var(--ink-2); line-height: 1.7; }
-.credits a { font-weight: 600; display: inline-block; padding: 6px 3px; }
+.credits a { font-weight: 600; display: inline-flex; align-items: center; min-height: 40px; padding: 6px 3px; }
 
 /* soft reveal when an accordion opens (opacity + transform only) and no tap delay on controls */
 @keyframes accIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
@@ -825,7 +821,7 @@ button, summary, a, .pitem-main, .chip { touch-action: manipulation; }
 /* ------------------------------------------------------- toasts / skeleton */
 .toasts { position: fixed; z-index: 100; inset-inline: 12px; inset-block-end: calc(var(--safe-b) + 16px); display: grid; gap: 8px; justify-items: center; pointer-events: none; }
 .toast { pointer-events: auto; max-width: min(92vw, 460px); display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 16px; background: var(--card-solid); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 14px; animation: fadein 0.3s both; }
-.toast button { color: var(--accent); font-weight: 700; min-height: 36px; padding-inline: 6px; }
+.toast button { color: var(--accent); font-weight: 700; min-height: 40px; padding-inline: 6px; }
 .skel { border-radius: var(--r); background: linear-gradient(90deg, var(--card) 20%, var(--card-2) 50%, var(--card) 80%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .skel.h2 { height: 150px; }
@@ -859,7 +855,7 @@ button, summary, a, .pitem-main, .chip { touch-action: manipulation; }
 .net-route { font-size: 12px; color: var(--ink-3); }
 
 .foot { padding: 18px 16px 8px; display: flex; flex-wrap: wrap; justify-content: center; column-gap: 22px; font-size: 12px; color: var(--hero-ink-2); line-height: 1.9; }
-.foot a { color: inherit; font-weight: 600; display: inline-block; padding: 7px 3px; }
+.foot a { color: inherit; font-weight: 600; display: inline-flex; align-items: center; min-height: 40px; padding: 7px 3px; }
 .foot .fi { white-space: nowrap; }
 /* the footer and the hint line sit straight on the sky (no panel): on a dark night sky in the light theme they need light ink */
 :root[data-theme='light'][data-sky$='-night'] :is(.foot, .hint-line) { color: #dde6f3; }

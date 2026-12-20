@@ -452,8 +452,20 @@ export { compassIndex };
 export function airNow(air, wall) {
   const A = air?.hourly;
   if (!A || !Array.isArray(A.time)) return null;
-  const j = lastIndexAtOrBefore(A.time, wall);
+  let j = lastIndexAtOrBefore(A.time, wall);
   if (j < 0 || minutesBetween(A.time[j], wall) > 180) return null;
+  // the current hour is sometimes a hole (both indexes null) while its neighbours have values:
+  // fall back to the nearest usable sample within ±3 h instead of showing nothing
+  const usable = (k) => k >= 0 && k < A.time.length && (isNum(A.us_aqi?.[k]) || isNum(A.european_aqi?.[k]));
+  if (!usable(j)) {
+    let found = -1;
+    for (let d = 1; d <= 3 && found < 0; d++) {
+      if (usable(j - d)) found = j - d;
+      else if (usable(j + d)) found = j + d;
+    }
+    if (found < 0) return null;
+    j = found;
+  }
   const g = (k) => (A[k] && isNum(A[k][j]) ? A[k][j] : null);
   const r = {
     j,

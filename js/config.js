@@ -15,5 +15,6 @@
    After uploading relay files, open  …/relay/relay.php?s=check  — it must show the upstream services as OK.
    The installation guide (README-INSTALL-FA.txt, section 12) has the full steps. */
 
-// Default: same-folder PHP relay. If the file is missing, the failed hop is same-origin and fast; direct still works.
+// Default: same-folder PHP relay. On GitHub Pages (static only, PHP cannot run) the relay is skipped automatically;
+// elsewhere, if the file is missing or unusable, it is disabled for the session after the first failure and direct still works.
 export const RELAY = 'relay/relay.php';

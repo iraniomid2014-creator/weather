@@ -108,8 +108,6 @@ const SPRITE = `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" sty
   )
   .join('')}</svg>`;
 
-export const UI_ICON_NAMES = Object.keys(UI);
-export const WEATHER_ICON_IDS = Object.keys(WEATHER);
 
 /** Insert the sprite once (idempotent). */
 export function injectSprite() {

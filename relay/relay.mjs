@@ -46,7 +46,7 @@ const DEFAULTS = {
   check_cache: 15,
   cors_origins: [],
   contact: '',
-  ip_header: 'x-forwarded-for', // the relay is meant to sit behind the site's web server on 127.0.0.1, so visitors are told apart by this header
+  ip_header: 'x-forwarded-for', // believed only from a loopback peer (the site's own web server proxying to 127.0.0.1); set '' to never use it
   cache_entries: 4000,
 };
 
@@ -81,11 +81,12 @@ const RULES = {
   hours: (v) => intIn(v, 3, 1, 384),
   count: (v) => intIn(v, 3, 1, 100),
   limit: (v) => intIn(v, 2, 1, 20),
+  model: (v) => ['best_match', 'gem_global', 'ecmwf_ifs025', 'icon_seamless'].includes(v),
   name: (v) => textOk(v, 100),
   query: (v) => textOk(v, 200),
 };
 const SPEC = {
-  forecast: { need: ['latitude', 'longitude'], allow: { latitude: 'lat', longitude: 'lon', current: 'list', hourly: 'list', daily: 'list', timezone: 'tz', forecast_days: 'days', forecast_hours: 'hours' } },
+  forecast: { need: ['latitude', 'longitude'], allow: { latitude: 'lat', longitude: 'lon', current: 'list', hourly: 'list', daily: 'list', timezone: 'tz', forecast_days: 'days', forecast_hours: 'hours', models: 'model' } },
   air: { need: ['latitude', 'longitude'], allow: { latitude: 'lat', longitude: 'lon', current: 'list', hourly: 'list', timezone: 'tz', forecast_days: 'days' } },
   geocode: { need: ['name'], allow: { name: 'name', count: 'count', language: 'lang', format: 'json' } },
   reverse: { need: ['lat', 'lon'], allow: { lat: 'lat', lon: 'lon', format: 'jsonv', zoom: 'zoom', addressdetails: 'flag', 'accept-language': 'alang' } },
@@ -184,8 +185,13 @@ export function createRelay(cfg = loadConfig()) {
   }
 
   const visitor = (req) => {
-    const h = cfg.ip_header ? String(req.headers[cfg.ip_header.toLowerCase()] || '').split(',')[0].trim() : '';
-    return h || req.socket.remoteAddress || '';
+    const peer = req.socket.remoteAddress || '';
+    // The forwarded-for header is only believed when the immediate peer is this same machine (the documented
+    // reverse-proxy setup). If the relay is ever exposed directly, a visitor cannot spoof their address —
+    // and so cannot dodge the per-address budget — by sending the header themselves.
+    const loopback = peer === '::1' || peer.startsWith('127.') || peer.startsWith('::ffff:127.');
+    const h = cfg.ip_header && loopback ? String(req.headers[cfg.ip_header.toLowerCase()] || '').split(',')[0].trim() : '';
+    return /^[0-9a-fA-F:.]{2,45}$/.test(h) ? h : peer;
   };
 
   return http.createServer(async (req, res) => {

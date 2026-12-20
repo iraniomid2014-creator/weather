@@ -26,8 +26,6 @@ export function t(key, params) {
   if (params) s = s.replace(/\{(\w+)\}/g, (m, k) => (params[k] !== undefined && params[k] !== null ? String(params[k]) : m));
   return dig(s); // dictionaries use 0-9; show Persian digits when that setting is on
 }
-export const hasKey = (key) => key in DICT[lang] || key in DICT.en;
-export const allKeys = () => ({ fa: Object.keys(fa), en: Object.keys(en) });
 
 const AR_LETTER = /[\u0621-\u064A\u0671-\u06D3\u06FA-\u06FC]/;
 /** True when the text contains Persian/Arabic letters (not just digits and punctuation). */
@@ -142,13 +140,6 @@ export function fDuration(totalSeconds) {
   const m = Math.round((totalSeconds % 3600) / 60);
   if (m === 60) return t('dur.hm', { h: dig(h + 1), m: dig(0) });
   return h > 0 ? t('dur.hm', { h: dig(h), m: dig(m) }) : t('dur.m', { m: dig(m) });
-}
-export function fMinutes(min) {
-  const m = Math.max(1, Math.round(min));
-  if (m < 60) return t('dur.m', { m: dig(m) });
-  const h = Math.floor(m / 60);
-  const r = m % 60;
-  return r ? t('dur.hm', { h: dig(h), m: dig(r) }) : t('dur.h', { h: dig(h) });
 }
 
 const rtfCache = new Map();

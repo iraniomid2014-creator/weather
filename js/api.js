@@ -15,22 +15,30 @@ const DIRECT = {
 
 export class ApiError extends Error {
   /** kind: network | timeout | abort | rate | bad | server | http | data */
-  constructor(kind, message, status = 0) {
+  constructor(kind, message, status = 0, retryAfterMs = 0) {
     super(message || kind);
     this.name = 'ApiError';
     this.kind = kind;
     this.status = status;
+    this.retryAfterMs = retryAfterMs; // from a 429's Retry-After header, when the service sent one
   }
 }
 
 /* ------------------------------------------------------------------- routes */
 
-/** Absolute address of the relay, or '' when none is configured (or the setting is not a usable http(s) address). */
+/* Set for the rest of the session when the relay address plainly cannot run (404, or a static host serving the
+   relay file itself instead of executing it): asking again on every call would only waste a hop. */
+let relayDead = false;
+
+/** Absolute address of the relay, or '' when none is configured / usable here. GitHub Pages serves only static
+ *  files, so a PHP relay can never run there — it is not even tried; the direct route is used. */
 function relayBase() {
-  if (!RELAY) return '';
+  if (!RELAY || relayDead) return '';
   try {
     const u = new URL(RELAY, document.baseURI);
-    return /^https?:$/.test(u.protocol) ? u.href : '';
+    if (!/^https?:$/.test(u.protocol)) return '';
+    if (/(^|\.)github\.io$/i.test(u.hostname) && /(^|\.)github\.io$/i.test(location.hostname)) return '';
+    return u.href;
   } catch {
     return '';
   }
@@ -96,9 +104,14 @@ async function fetchOnce(url, { signal, timeout, init } = {}) {
         /* body is not JSON */
       }
       const kind = res.status === 429 ? 'rate' : res.status >= 500 ? 'server' : res.status === 400 ? 'bad' : 'http';
-      throw new ApiError(kind, reason || `HTTP ${res.status}`, res.status);
+      throw new ApiError(kind, reason || `HTTP ${res.status}`, res.status, retryAfterMs(res.headers.get('Retry-After')));
     }
-    const json = await res.json();
+    let json;
+    try {
+      json = await res.json();
+    } catch {
+      throw new ApiError('data', 'Answer was not JSON', res.status);
+    }
     const age = Number(res.headers.get('Age'));
     return { json, age: Number.isFinite(age) && age > 0 ? Math.min(age, 7 * 86400) * 1000 : 0 };
   } catch (err) {
@@ -112,12 +125,20 @@ async function fetchOnce(url, { signal, timeout, init } = {}) {
   }
 }
 
+/** Retry-After (seconds or an HTTP date) → ms to wait, capped at 30 minutes; 0 when absent/unusable. */
+function retryAfterMs(v) {
+  if (!v) return 0;
+  const secs = Number(v);
+  const ms = Number.isFinite(secs) ? secs * 1000 : Date.parse(v) - Date.now();
+  return Number.isFinite(ms) && ms > 0 ? Math.min(ms, 30 * 60 * 1000) : 0;
+}
+
 const HEDGE_MS = 700; // second route joins sooner — filtered/slow lines often hang on the first hop
 const HEDGE_AFTER_FAIL_MS = 120; // after a known-bad route, almost immediately try the other
 const FAST_FAIL_MS = 5000; // a quick failure is worth another round; a slow one is left to the caller
 const ROUND_PAUSE_MS = 400;
 // timeout also retries: on Iranian mobile lines the first attempt often dies mid-way
-const AGAIN = new Set(['network', 'server', 'timeout']);
+const AGAIN = new Set(['network', 'server', 'timeout', 'data']);
 /* when every route failed, the error that says the most is the one reported */
 const RANK = { bad: 6, rate: 5, server: 4, http: 3, data: 3, timeout: 2, network: 1, abort: 0 };
 const worst = (errors) => [...errors.values()].reduce((a, b) => ((RANK[b.kind] ?? 0) > (RANK[a.kind] ?? 0) ? b : a));
@@ -186,6 +207,8 @@ function oneRound(service, query, { signal, timeout }) {
           if (done) return;
           live.delete(route);
           errors.set(route, err);
+          // a relay that 404s, or answers 200 with non-JSON (static host serving the file), will never work here
+          if (route === 'relay' && (err.status === 404 || err.kind === 'data')) relayDead = true;
           noteRouteResult(service, route, err);
           // the public service saying "this request is invalid" is final; any other failure moves on to the next route at once
           if (route === 'direct' && err.kind === 'bad') return end(reject, err);
@@ -347,7 +370,7 @@ const SECONDARY_HOURLY = HOURLY.filter((k) => k !== 'is_day');
 const SECONDARY_DAILY = DAILY.filter((k) => !['sunrise', 'sunset', 'daylight_duration'].includes(k));
 const MODEL_DAYS = { gem_global: 10, icon_seamless: 8, ecmwf_ifs025: 14 };
 
-export async function getForecast(place, { days = 14, signal, consensus = true } = {}) {
+export async function getForecast(place, { days = 14, signal, consensus = true, onPrimary } = {}) {
   const build = (daily, modelId) => {
     const secondary = modelId !== 'best_match';
     const p = new URLSearchParams({
@@ -393,8 +416,12 @@ export async function getForecast(place, { days = 14, signal, consensus = true }
     hourly: j.hourly,
     daily: j.daily,
   };
-  const single = { ...base, consensus: { on: false, models: ['best_match'], n: 1 }, modelsDaily: {} };
+  const total = consensus ? CONSENSUS_MODELS.length : 1;
+  const single = { ...base, consensus: { on: false, models: ['best_match'], n: 1, total }, modelsDaily: {} };
   if (!consensus) return single;
+  /* Show the primary model at once; the merged forecast replaces it when the secondaries answer.
+     (Rendering order only — the merge below is unchanged.) */
+  onPrimary?.({ ...single, consensus: { ...single.consensus, pending: true } });
 
   /* Secondaries run in parallel and may all fail: the primary forecast still stands. */
   const settled = await Promise.allSettled(CONSENSUS_MODELS.slice(1).map((id) => callModel(id, SECONDARY_DAILY, { timeout: 12000, rounds: 2 }).then((res) => ({ id, json: res.json }))));
@@ -450,7 +477,7 @@ export async function getForecast(place, { days = 14, signal, consensus = true }
     ...base,
     hourly,
     daily,
-    consensus: { on: true, models: ['best_match', ...good.map((g) => g.id)], n: 1 + good.length },
+    consensus: { on: true, models: ['best_match', ...good.map((g) => g.id)], n: 1 + good.length, total },
     modelsDaily,
   };
 }

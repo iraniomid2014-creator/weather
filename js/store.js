@@ -1,9 +1,5 @@
 /* Skyview — settings, saved places and the per-place offline cache. */
-import { ls, emitter, isNum } from './util.js';
-
-const bus = emitter();
-export const on = bus.on;
-export const emit = bus.emit;
+import { ls, isNum } from './util.js';
 
 const K = {
   settings: 'skyview1.settings',
@@ -94,7 +90,6 @@ export function setSetting(key, value) {
   if (S[key] === value) return true;
   S[key] = value;
   ls.set(K.settings, S);
-  emit('settings', key, value);
   return true;
 }
 
@@ -145,10 +140,7 @@ function loadPlaces() {
   return out;
 }
 const P = loadPlaces();
-const savePlaces = () => {
-  ls.set(K.places, P);
-  emit('places');
-};
+const savePlaces = () => ls.set(K.places, P);
 
 export const getCurrent = () => P.current;
 export const getFavorites = () => P.favorites.slice();
@@ -177,16 +169,8 @@ export function toggleFavorite(place) {
   savePlaces();
   return isFavorite(p);
 }
-export function removeFavorite(key) {
-  P.favorites = P.favorites.filter((f) => f.key !== key);
-  savePlaces();
-}
 export function removeRecent(key) {
   P.recents = P.recents.filter((r) => r.key !== key);
-  savePlaces();
-}
-export function clearRecents() {
-  P.recents = [];
   savePlaces();
 }
 
@@ -195,9 +179,33 @@ export function clearRecents() {
 const MAX_CACHE = 8;
 export const CACHE_V = 2; // v2: consensus forecasts carry consensus/modelsDaily, so v1 single-model entries are refetched
 
+/** Shape check for a cached forecast: a damaged/foreign entry must be ignored, never crash the first render. */
+function validCachedForecast(f) {
+  if (!f || typeof f !== 'object') return false;
+  const section = (sec, need) => {
+    if (!sec || typeof sec !== 'object' || !Array.isArray(sec.time) || !sec.time.length) return false;
+    if (!sec.time.every((x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}/.test(x))) return false;
+    for (const k of need) if (!Array.isArray(sec[k]) || sec[k].length !== sec.time.length) return false;
+    for (const v of Object.values(sec)) if (Array.isArray(v) && v.length !== sec.time.length) return false;
+    return true;
+  };
+  if (!section(f.hourly, ['temperature_2m', 'weather_code'])) return false;
+  if (!section(f.daily, ['temperature_2m_max', 'temperature_2m_min', 'weather_code'])) return false;
+  if (f.current != null && typeof f.current !== 'object') return false;
+  if (f.consensus != null && (typeof f.consensus !== 'object' || !Array.isArray(f.consensus.models))) return false;
+  if (f.modelsDaily != null && (typeof f.modelsDaily !== 'object' || Array.isArray(f.modelsDaily))) return false;
+  return true;
+}
+const validCachedAir = (a) => !!a && typeof a === 'object' && !!a.hourly && Array.isArray(a.hourly.time) && a.hourly.time.every((x) => typeof x === 'string');
+
 export function cacheGet(key) {
   const e = ls.get(K.cache + key, null);
-  return e && e.v === CACHE_V && e.forecast ? e : null;
+  if (!e || e.v !== CACHE_V || !validCachedForecast(e.forecast)) {
+    if (e) ls.del(K.cache + key); // malformed: drop it so it is not re-read (and re-failed) on every visit
+    return null;
+  }
+  if (e.air != null && !validCachedAir(e.air)) e.air = null; // a bad air copy never takes the forecast down with it
+  return e;
 }
 
 function evict(prefix, keepCount, exceptKey) {

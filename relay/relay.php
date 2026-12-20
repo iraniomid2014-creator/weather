@@ -116,6 +116,7 @@ function value_ok(string $rule, string $v): bool
         case 'hours': return preg_match('/^\d{1,3}$/', $v) === 1 && (int)$v >= 1 && (int)$v <= 384;
         case 'count': return preg_match('/^\d{1,3}$/', $v) === 1 && (int)$v >= 1 && (int)$v <= 100;
         case 'limit': return preg_match('/^\d{1,2}$/', $v) === 1 && (int)$v >= 1 && (int)$v <= 20;
+        case 'model': return in_array($v, ['best_match', 'gem_global', 'ecmwf_ifs025', 'icon_seamless'], true);
         case 'name':  return text_ok($v, 100);
         case 'query': return text_ok($v, 200);
     }
@@ -128,7 +129,7 @@ function text_ok(string $v, int $max): bool
 }
 
 $SPEC = [
-    'forecast' => ['need' => ['latitude', 'longitude'], 'allow' => ['latitude' => 'lat', 'longitude' => 'lon', 'current' => 'list', 'hourly' => 'list', 'daily' => 'list', 'timezone' => 'tz', 'forecast_days' => 'days', 'forecast_hours' => 'hours']],
+    'forecast' => ['need' => ['latitude', 'longitude'], 'allow' => ['latitude' => 'lat', 'longitude' => 'lon', 'current' => 'list', 'hourly' => 'list', 'daily' => 'list', 'timezone' => 'tz', 'forecast_days' => 'days', 'forecast_hours' => 'hours', 'models' => 'model']],
     'air'      => ['need' => ['latitude', 'longitude'], 'allow' => ['latitude' => 'lat', 'longitude' => 'lon', 'current' => 'list', 'hourly' => 'list', 'timezone' => 'tz', 'forecast_days' => 'days']],
     'geocode'  => ['need' => ['name'], 'allow' => ['name' => 'name', 'count' => 'count', 'language' => 'lang', 'format' => 'json']],
     'reverse'  => ['need' => ['lat', 'lon'], 'allow' => ['lat' => 'lat', 'lon' => 'lon', 'format' => 'jsonv', 'zoom' => 'zoom', 'addressdetails' => 'flag', 'accept-language' => 'alang']],

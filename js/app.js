@@ -51,6 +51,7 @@ const deepCache = new Map(); // explicit whole-map searches, kept for the sessio
 let deepVisible = false;
 let retryTimer = 0;
 let retryN = 0;
+let rateUntil = 0; // a 429's Retry-After (or a short default): no manual refresh burns quota before this
 const net = { running: false, results: [] }; // the connection test shown in Settings
 let netCtl = null;
 
@@ -295,20 +296,28 @@ function clearRetry() {
   retryN = 0;
 }
 /** After a failure the app tries again by itself, with growing pauses (see RETRY_MS), so a flaky line recovers without a tap. */
-function scheduleRetry(kind) {
+function scheduleRetry(kind, retryAfterMs = 0) {
   clearTimeout(retryTimer);
   const steps = kind === 'rate' ? RATE_RETRY_MS : RETRY_MS;
   const base = steps[Math.min(retryN++, steps.length - 1)];
+  // honour Retry-After when the service sent one: never come back sooner than it asked
+  const wait = Math.max(Math.round(base * (0.85 + Math.random() * 0.3)), retryAfterMs);
   retryTimer = setTimeout(() => {
     retryTimer = 0;
     if (!document.hidden) refresh({ force: true, auto: true });
-  }, Math.round(base * (0.85 + Math.random() * 0.3)));
+  }, wait);
 }
 
 /** Forecast only: air quality is a separate, lazy request (see loadAir). `auto`: started by the app itself, so a failure is not announced with a toast. */
-async function refresh({ force = false, auto = false } = {}) {
+async function refresh({ force = false, auto = false, manual = false } = {}) {
   const place = state.place;
   if (!place) return;
+  if (Date.now() < rateUntil) {
+    // rate-limited: a manual tap gets an honest wait instead of another quota-burning request
+    if (manual) ui.toast(t('err.cooldown', { m: Math.max(1, Math.ceil((rateUntil - Date.now()) / 60000)) }));
+    if (!state.data && !retryTimer) scheduleRetry('rate', rateUntil - Date.now());
+    return;
+  }
   if (!force && state.data && Date.now() - state.fetchedAt < FRESH_MS && !state.offline) return;
   refreshCtl?.abort();
   const ctl = (refreshCtl = new AbortController());
@@ -325,13 +334,26 @@ async function refresh({ force = false, auto = false } = {}) {
         render();
       }, SLOW_MS);
   try {
-    const fc = await api.getForecast(place, { signal: ctl.signal, consensus: S.consensus !== 'off' });
+    const fc = await api.getForecast(place, {
+      signal: ctl.signal,
+      consensus: S.consensus !== 'off',
+      // primary model on screen at once; the merged forecast replaces it below when the secondaries answer
+      onPrimary: (primary) => {
+        if (ctl.signal.aborted || state.place.key !== place.key) return;
+        state.data = primary;
+        state.fetchedAt = primary.fetchedAt;
+        state.offline = false;
+        state.error = null;
+        render();
+      },
+    });
     if (ctl.signal.aborted || state.place.key !== place.key) return;
     state.data = fc;
     state.fetchedAt = fc.fetchedAt;
     state.offline = false;
     state.error = null;
     retryN = 0;
+    rateUntil = 0;
     cachePlace();
     if (fc.tz && place.tz !== fc.tz) store.patchCurrent({ tz: fc.tz });
     state.place = store.getCurrent();
@@ -343,7 +365,8 @@ async function refresh({ force = false, auto = false } = {}) {
     } else {
       state.error = err;
     }
-    if (err?.kind !== 'bad') scheduleRetry(err?.kind);
+    if (err?.kind === 'rate') rateUntil = Date.now() + (err.retryAfterMs || 120000);
+    if (err?.kind !== 'bad') scheduleRetry(err?.kind, err?.retryAfterMs || 0);
   } finally {
     clearTimeout(slowTimer);
     if (refreshCtl === ctl) {
@@ -409,7 +432,6 @@ function renderPlaceLists() {
   el('place-results').innerHTML = searchResults.map((p, i) => ui.placeItemHTML(p, { kind: 'result', i })).join('');
   el('place-results').hidden = !showResults;
   el('place-deep').hidden = !deepVisible;
-  el('place-q').setAttribute('aria-expanded', String(showResults));
   setActiveResult(activeResult);
 }
 function listFor(kind) {
@@ -420,13 +442,7 @@ function listFor(kind) {
 }
 function setActiveResult(i) {
   activeResult = i;
-  $$('#place-results .pitem').forEach((li, k) => {
-    li.classList.toggle('active', k === i);
-    li.setAttribute('aria-selected', String(k === i));
-  });
-  const q = el('place-q');
-  if (i >= 0) q.setAttribute('aria-activedescendant', `pi-result-${i}`);
-  else q.removeAttribute('aria-activedescendant');
+  $$('#place-results .pitem').forEach((li, k) => li.classList.toggle('active', k === i));
 }
 function placeMsg(text, isErr = false) {
   const m = el('place-msg');
@@ -701,6 +717,7 @@ function onSetting(key, value) {
   else if (key === 'theme') applyTheme();
   else render();
   if (dlgSettings().open) renderSettings();
+  if (key === 'consensus') refresh({ force: true }); // the toggle takes effect now, not at the next scheduled refresh
 }
 
 async function resetEverything() {
@@ -757,7 +774,7 @@ function onClick(e) {
     case 'close-dialog': return target.closest('dialog')?.close();
     case 'refresh':
       if (airOpen()) loadAir({ force: true });
-      return refresh({ force: true });
+      return refresh({ force: true, manual: true });
     case 'reload-air': return loadAir({ force: true });
     case 'toggle-fav-current': {
       if (!state.place) return;
@@ -831,7 +848,7 @@ function onKeydown(e) {
   }
   if (!typing && !modal && !e.ctrlKey && !e.metaKey && !e.altKey) {
     if (e.key === '/') { e.preventDefault(); openPlaces(); }
-    else if (e.key === 'r') refresh({ force: true });
+    else if (e.key === 'r') refresh({ force: true, manual: true });
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
@@ -937,8 +954,6 @@ function init() {
   const later = () => (window.requestIdleCallback ? window.requestIdleCallback(registerSW, { timeout: 2500 }) : setTimeout(registerSW, 1500));
   if (document.readyState === 'complete') later();
   else window.addEventListener('load', later, { once: true });
-  // a small handle for automated tests
-  window.__skyview = { state, S, render, refresh, loadPlace, loadAir, ui, net, runNetTest, chart: () => chartCtl };
 }
 
 init();

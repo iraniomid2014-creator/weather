@@ -67,7 +67,7 @@ export function hourlyHTML(v) {
       const dayLabel = date !== prevDate ? weekdayName(date) : '';
       prevDate = date;
       const label = `${first ? t('hourly.now') : fHour(r.time)}: ${t(`wx.${meta.key}`)}, ${fTemp(temp)}`;
-      return `<li class="hcell${first ? ' now' : ''}${dayLabel ? ' newday' : ''}" aria-label="${esc(label)}">
+      return `<li role="img" class="hcell${first ? ' now' : ''}${dayLabel ? ' newday' : ''}" aria-label="${esc(label)}">
         <span class="h-day">${esc(dayLabel)}</span>
         <span class="h-t">${first ? esc(t('hourly.now')) : n(fHour(r.time))}</span>
         ${wx(meta.sprite)}
@@ -92,8 +92,9 @@ export function dailyHTML(v) {
       const name = k === 0 ? t('daily.today') : k === 1 ? t('daily.tomorrow') : weekdayName(r.date);
       const nameShort = k === 0 ? name : k === 1 ? t('daily.tomorrowShort') : weekdayName(r.date, 'short');
       const sel = uiState.day === k;
-      const label = `${name} ${dayMonth(r.date)}: ${t(`wx.${meta.key}`)}, ${t('hero.hi')} ${fTemp(r.max)}, ${t('hero.lo')} ${fTemp(r.min)}`;
       const spread = daySpread(v, r.d);
+      const spreadTxt = spread ? `${S.temp === 'f' ? Math.round(spread * 1.8) : spread}°` : '';
+      const label = `${name} ${dayMonth(r.date)}: ${t(`wx.${meta.key}`)}, ${t('hero.hi')} ${fTemp(r.max)}, ${t('hero.lo')} ${fTemp(r.min)}${spread ? `, ${t('daily.spread', { v: spreadTxt })}` : ''}`;
       return `<li><button type="button" class="dcell${sel ? ' sel' : ''}${k === 0 ? ' today' : ''}" data-action="pick-day" data-val="${k}" aria-expanded="${sel}" aria-controls="dday" aria-label="${esc(label)}">
         <span class="d-name"><span class="n-f">${esc(name)}</span><span class="n-s">${esc(nameShort)}</span></span>
         <span class="d-date">${esc(dayMonthShort(r.date))}</span>
@@ -101,7 +102,7 @@ export function dailyHTML(v) {
         <span class="d-max">${n(fTemp(r.max))}</span>
         <span class="vbar" aria-hidden="true"><i style="--a:${a.toFixed(1)}%;--b:${b.toFixed(1)}%"></i></span>
         <span class="d-min">${n(fTemp(r.min))}</span>
-        ${spread ? `<span class="d-spread">±${n(`${S.temp === 'f' ? Math.round(spread * 1.8) : spread}°`)}</span>` : ''}
+        ${spread ? `<span class="d-spread" title="${esc(t('daily.spread', { v: spreadTxt }))}">Δ${n(spreadTxt)}</span>` : ''}
         ${popPill(r.pop)}
       </button></li>`;
     })
@@ -137,11 +138,10 @@ function modelsDD(v, r) {
   const models = v.data?.consensus?.models;
   if (!v.data?.consensus?.on || !md || !Array.isArray(models) || !models.length || !r) return '';
   const parts = models
-    .map((id) => {
-      const m = md[id];
-      return `${id} ${fTemp(m?.max?.[r.d])}/${fTemp(m?.min?.[r.d])}`;
-    })
+    .filter((id) => md[id])
+    .map((id) => `${t(`model.${id}`)} ${fTemp(md[id]?.max?.[r.d])}/${fTemp(md[id]?.min?.[r.d])}`)
     .join(' · ');
+  if (!parts) return '';
   return `<div><dt>${esc(t('wk.models'))}</dt><dd>${esc(parts)}</dd></div>`;
 }
 
@@ -198,8 +198,9 @@ export function accPreview(id, v) {
     return `<b>${n(fTemp(v.ctx.now.temp))}</b> ${esc(t(`wx.${meta.key}`))}`;
   }
   if (id === 'air' && v.aq) {
-    const std = S.aqi;
-    const val = std === 'eu' ? v.aq.eu : v.aq.us;
+    let std = S.aqi;
+    let val = std === 'eu' ? v.aq.eu : v.aq.us;
+    if (!isNum(val)) { std = std === 'eu' ? 'us' : 'eu'; val = std === 'eu' ? v.aq.eu : v.aq.us; }
     if (isNum(val)) return `<i class="dot lv${Math.max(0, aqiLevel(val, std))}"></i><b>${n(num(val))}</b> ${esc(t(`aqi.${std}.${Math.max(0, aqiLevel(val, std))}`))}`;
   }
   return '';
@@ -248,7 +249,7 @@ export function nowBodyHTML(v) {
   return `<div class="now-top"><span>${esc(longDate(ctx.wall))}${alt ? ` (${esc(alt)})` : ''}</span><span>${esc(t('hero.localTime'))} ${n(fTime(ctx.wall))}</span></div>
     <div class="now-main">
       ${wx(meta.sprite, 'now-ic')}
-      <div class="now-temp" aria-label="${esc(fTemp(now.temp, { unit: true }))}"><span class="n">${esc(num(toTemp(now.temp)))}</span><span class="unit n">${esc(tempUnit())}</span></div>
+      <div class="now-temp" role="img" aria-label="${esc(fTemp(now.temp, { unit: true }))}"><span class="n">${esc(num(toTemp(now.temp)))}</span><span class="unit n">${esc(tempUnit())}</span></div>
     </div>
     <div class="now-cond">${esc(t(`wx.${meta.key}`))}</div>
     <div class="now-sub">
@@ -256,7 +257,16 @@ export function nowBodyHTML(v) {
       <span>${esc(t('hero.hi'))} <b>${n(fTemp(day.max))}</b></span>
       <span>${esc(t('hero.lo'))} <b>${n(fTemp(day.min))}</b></span>
     </div>
-    <p class="now-sum">${esc(summaryText(v))}</p>`;
+    <p class="now-sum">${esc(summaryText(v))}</p>${consensusNote(v)}`;
+}
+
+/** Honest label while the forecast is not the full merge: primary-only (pending/failed) or a partial merge. */
+function consensusNote(v) {
+  const c = v.data?.consensus;
+  if (!c || !(c.total > 1)) return '';
+  const key = c.pending ? 'cons.pending' : c.n <= 1 ? 'cons.single' : c.n < c.total ? 'cons.partial' : '';
+  if (!key) return '';
+  return `<p class="note cons-note">${esc(t(key, { n: dig(c.n), total: dig(c.total) }))}</p>`;
 }
 
 export function agoLine(v) {
@@ -266,9 +276,9 @@ export function agoLine(v) {
 /* ------------------------------------------------------------------ chart */
 export function chartBodyHTML() {
   const seg = [24, 48, 72]
-    .map((h) => `<button type="button" role="radio" aria-checked="${uiState.hours === h}" data-action="chart-hours" data-val="${h}">${esc(t('chart.hoursN', { h: dig(h) }))}</button>`)
+    .map((h) => `<button type="button" role="radio" tabindex="${uiState.hours === h ? 0 : -1}" aria-checked="${uiState.hours === h}" data-action="chart-hours" data-val="${h}">${esc(t('chart.hoursN', { h: dig(h) }))}</button>`)
     .join('');
-  const chips = METRICS.map((m) => `<button type="button" class="chip" role="radio" aria-checked="${uiState.metric === m}" data-action="chart-metric" data-val="${m}">${esc(t(`m.${m}`))}</button>`).join('');
+  const chips = METRICS.map((m) => `<button type="button" class="chip" role="radio" tabindex="${uiState.metric === m ? 0 : -1}" aria-checked="${uiState.metric === m}" data-action="chart-metric" data-val="${m}">${esc(t(`m.${m}`))}</button>`).join('');
   return `<div class="acc-tools"><div class="seg sm" role="radiogroup" aria-label="${esc(t('chart.range'))}">${seg}</div></div>
     <div class="chips" role="radiogroup" aria-label="${esc(t('chart.metric'))}">${chips}</div>
     <div class="chart-host"><div class="chart-wrap"></div><div class="legend"></div></div>`;
@@ -321,9 +331,11 @@ function scalePos(value, std) {
 }
 
 export function airHTML(v) {
-  const std = S.aqi;
+  const chosen = S.aqi;
+  const other = chosen === 'eu' ? 'us' : 'eu';
+  const std = v.aq && !isNum(chosen === 'eu' ? v.aq.eu : v.aq.us) && isNum(other === 'eu' ? v.aq.eu : v.aq.us) ? other : chosen;
   const seg = ['us', 'eu']
-    .map((k) => `<button type="button" role="radio" aria-checked="${std === k}" data-action="set" data-key="aqi" data-val="${k}">${esc(t(`air.${k}`))}</button>`)
+    .map((k) => `<button type="button" role="radio" tabindex="${chosen === k ? 0 : -1}" aria-checked="${chosen === k}" data-action="set" data-key="aqi" data-val="${k}">${esc(t(`air.${k}`))}</button>`)
     .join('');
   const tools = `<div class="acc-tools"><div class="seg sm" role="radiogroup" aria-label="${esc(t('air.std'))}">${seg}</div></div>`;
   const aq = v.aq;
@@ -352,6 +364,7 @@ export function airHTML(v) {
     <div class="scale" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map((k) => `<i class="lv${k}"></i>`).join('')}<i class="mark" style="--x:${scalePos(value, std).toFixed(1)}%"></i></div>
     ${strip}
     <dl class="poll">${pol('PM2.5', aq.pm25)}${pol('PM10', aq.pm10)}${pol('O₃', aq.o3)}${pol('NO₂', aq.no2)}${pol('SO₂', aq.so2)}${pol('CO', aq.co)}</dl>
+    ${std !== chosen ? `<p class="note">${esc(t('air.fallbackStd'))}</p>` : ''}
     <p class="note">${esc(t('air.note'))}</p>`;
 }
 
@@ -416,6 +429,8 @@ export function footHTML(v, stable = false) {
   const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
   const parts = [];
   if (v) parts.push(`<span class="fi js-ago">${stable ? '' : esc(agoLine(v))}</span>`);
+  const c = v?.data?.consensus;
+  if (c && c.total > 1 && c.n < c.total) parts.push(`<span class="fi">${esc(t('cons.partial', { n: dig(c.n), total: dig(c.total) }))}</span>`);
   parts.push(`<span class="fi">${esc(t('foot.data'))} ${link('https://open-meteo.com/', 'Open-Meteo.com')} <bdi>(CC BY 4.0)</bdi></span>`);
   parts.push(`<span class="fi">${esc(t('foot.names'))} ${link('https://www.openstreetmap.org/copyright', '© OpenStreetMap')}</span>`);
   return parts.join('');
@@ -433,8 +448,7 @@ export function bannersHTML(list) {
 /* ------------------------------------------------------------------ places */
 export function placeItemHTML(p, { kind, i }) {
   const fav = isFavorite(p);
-  const role = kind === 'result' ? ' role="option" aria-selected="false"' : '';
-  return `<li class="pitem" id="pi-${kind}-${i}"${role}>
+  return `<li class="pitem" id="pi-${kind}-${i}">
       <button type="button" class="pitem-main" data-action="pick-place" data-kind="${kind}" data-i="${i}"><b>${esc(placeTitle(p))}</b><small>${esc(placeSub(p) || coordLabel(p))}</small></button>
       <button type="button" class="icon-btn" data-action="toggle-fav" data-kind="${kind}" data-i="${i}" aria-pressed="${fav}" aria-label="${esc(t(fav ? 'pl.removeFav' : 'pl.addFav'))}">${ic('star')}</button>
       ${kind === 'recent' ? `<button type="button" class="icon-btn" data-action="remove-recent" data-i="${i}" aria-label="${esc(t('pl.removeRecent'))}">${ic('close')}</button>` : ''}
@@ -444,7 +458,7 @@ export function placeItemHTML(p, { kind, i }) {
 /* ---------------------------------------------------------------- settings */
 const seg = (key, opts, labelFn = (x) => x) =>
   `<div class="seg" role="radiogroup" aria-label="${esc(t(`set.${key}`))}">${opts
-    .map(([val, label, raw]) => `<button type="button" role="radio" aria-checked="${S[key] === val}" data-action="set" data-key="${key}" data-val="${val}">${raw ? esc(label) : esc(labelFn(label))}</button>`)
+    .map(([val, label, raw]) => `<button type="button" role="radio" tabindex="${S[key] === val ? 0 : -1}" aria-checked="${S[key] === val}" data-action="set" data-key="${key}" data-val="${val}">${raw ? esc(label) : esc(labelFn(label))}</button>`)
     .join('')}</div>`;
 
 export function settingsHTML({ canInstall, isIOS, standalone, net }) {
@@ -462,7 +476,7 @@ export function settingsHTML({ canInstall, isIOS, standalone, net }) {
       ${row(t('set.precip'), seg('precip', [['mm', 'mm', 1], ['in', 'in', 1]]))}
       ${row(t('set.pressure'), seg('pressure', [['hpa', 'hPa', 1], ['mmhg', 'mmHg', 1], ['inhg', 'inHg', 1]]))}
       ${row(t('set.vis'), seg('vis', [['km', 'km', 1], ['mi', 'mi', 1]]))}
-      ${row(t('set.hour12'), `<div class="seg" role="radiogroup" aria-label="${esc(t('set.hour12'))}">${[[false, '24h'], [true, '12h']].map(([val, label]) => `<button type="button" role="radio" aria-checked="${S.hour12 === val}" data-action="set" data-key="hour12" data-val="${val}">${label}</button>`).join('')}</div>`)}
+      ${row(t('set.hour12'), `<div class="seg" role="radiogroup" aria-label="${esc(t('set.hour12'))}">${[[false, '24h'], [true, '12h']].map(([val, label]) => `<button type="button" role="radio" tabindex="${S.hour12 === val ? 0 : -1}" aria-checked="${S.hour12 === val}" data-action="set" data-key="hour12" data-val="${val}">${label}</button>`).join('')}</div>`)}
       ${row(t('set.aqi'), seg('aqi', [['us', 'US AQI', 1], ['eu', 'EU AQI', 1]]))}
       ${row(t('set.consensus'), seg('consensus', [['on', 'set.fxOn'], ['off', 'set.fxOff']], t), t('set.consensusSub'))}
     </section>
