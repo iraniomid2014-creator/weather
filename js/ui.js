@@ -464,7 +464,7 @@ const seg = (key, opts, labelFn = (x) => x) =>
 export function settingsHTML({ canInstall, isIOS, standalone, net }) {
   const row = (label, control, sub = '') => `<div class="set-row"><span class="lbl">${esc(label)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${control}</div>`;
   const fa = getLang() === 'fa';
-  return `<section class="set-group"><h3>${esc(t('set.appearance'))}</h3>
+  return `<details class="set-group"><summary>${esc(t('set.appearance'))}</summary>
       ${row(t('set.lang'), seg('lang', [['fa', 'فارسی', 1], ['en', 'English', 1]]))}
       ${row(t('set.theme'), seg('theme', [['auto', 'set.themeAuto'], ['dark', 'set.themeDark'], ['light', 'set.themeLight']], t))}
       ${fa ? row(t('set.digits'), seg('digits', [['fa', '۱۲۳', 1], ['latn', '123', 1]])) : ''}
@@ -473,8 +473,8 @@ export function settingsHTML({ canInstall, isIOS, standalone, net }) {
       ${row(t('set.look'), seg('look', [['auto', 'set.lookAuto'], ['night', 'set.lookNight'], ['sunset', 'set.lookSunset'], ['snow', 'set.lookSnow'], ['minimal', 'set.lookMinimal']], t))}
       ${row(t('set.photo'), seg('photo', [['off', 'set.fxOff'], ['on', 'set.fxOn']], t))}
       ${row(t('set.accent'), seg('accent', [['amber', 'set.accentAmber'], ['sky', 'set.accentSky'], ['violet', 'set.accentViolet'], ['mint', 'set.accentMint'], ['rose', 'set.accentRose']], t))}
-    </section>
-    <section class="set-group"><h3>${esc(t('set.units2'))}</h3>
+    </details>
+    <details class="set-group"><summary>${esc(t('set.units2'))}</summary>
       ${row(t('set.temp'), seg('temp', [['c', '°C', 1], ['f', '°F', 1]]))}
       ${row(t('set.wind'), seg('wind', [['kmh', 'km/h', 1], ['ms', 'm/s', 1], ['mph', 'mph', 1], ['kn', 'kn', 1]]))}
       ${row(t('set.precip'), seg('precip', [['mm', 'mm', 1], ['in', 'in', 1]]))}
@@ -483,17 +483,17 @@ export function settingsHTML({ canInstall, isIOS, standalone, net }) {
       ${row(t('set.hour12'), `<div class="seg" role="radiogroup" aria-label="${esc(t('set.hour12'))}">${[[false, '24h'], [true, '12h']].map(([val, label]) => `<button type="button" role="radio" tabindex="${S.hour12 === val ? 0 : -1}" aria-checked="${S.hour12 === val}" data-action="set" data-key="hour12" data-val="${val}">${label}</button>`).join('')}</div>`)}
       ${row(t('set.aqi'), seg('aqi', [['us', 'US AQI', 1], ['eu', 'EU AQI', 1]]))}
       ${row(t('set.consensus'), seg('consensus', [['on', 'set.fxOn'], ['off', 'set.fxOff']], t), t('set.consensusSub'))}
-    </section>
-    <section class="set-group" id="set-net"><h3>${esc(t('set.net'))}</h3>
+    </details>
+    <details class="set-group" id="set-net"><summary>${esc(t('set.net'))}</summary>
       ${row(t('set.netTest'), `<button type="button" class="btn" data-action="net-run"${net.running ? ' disabled' : ''}>${ic('wifi')}<span>${esc(netButtonLabel(net))}</span></button>`, t('set.netSub'))}
       <div class="net-box" id="net-box" aria-live="polite"${netHTML(net) ? '' : ' hidden'}>${netHTML(net)}</div>
-    </section>
-    <section class="set-group"><h3>${esc(t('set.app'))}</h3>
+    </details>
+    <details class="set-group"><summary>${esc(t('set.app'))}</summary>
       ${canInstall && !standalone ? row(t('set.install'), `<button type="button" class="btn" data-action="install">${ic('download')}<span>${esc(t('set.installBtn'))}</span></button>`) : ''}
       ${isIOS && !standalone ? `<p class="note" style="margin:0 0 6px">${esc(t('set.installIOS'))}</p>` : ''}
       ${row(t('set.reset'), `<button type="button" class="btn danger" data-action="reset-all">${ic('trash')}<span>${esc(t('set.resetBtn'))}</span></button>`, t('set.resetSub'))}
-    </section>
-    <section class="set-group"><h3>${esc(t('set.about'))}</h3>
+    </details>
+    <details class="set-group"><summary>${esc(t('set.about'))}</summary>
       <div class="credits">
         <p>${esc(t('about.text'))}</p>
         <p>${esc(t('credit.weather'))}: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> — CC BY 4.0</p>
@@ -501,7 +501,7 @@ export function settingsHTML({ canInstall, isIOS, standalone, net }) {
         <p>${esc(t('credit.font'))}: <a href="https://github.com/rastikerdar/vazirmatn" target="_blank" rel="noopener noreferrer">Vazirmatn</a> (OFL)</p>
         <p class="muted">${esc(t('about.version'))} <span class="n">${esc(APP_VERSION)}</span></p>
       </div>
-    </section>`;
+    </details>`;
 }
 
 /* ------------------------------------------------------------------- toast */
