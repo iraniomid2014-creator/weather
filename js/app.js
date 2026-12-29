@@ -67,6 +67,8 @@ function applyTheme() {
   root.dataset.motion = S.motion;
   root.dataset.accent = S.accent;
   root.dataset.fontsize = S.fontsize;
+  root.dataset.look = S.look;
+  root.dataset.photo = S.photo;
   fx?.reseed();
   syncThemeColor();
 }
@@ -719,7 +721,7 @@ function applyLanguage() {
 function onSetting(key, value) {
   if (!setSetting(key, value)) return;
   if (key === 'lang') applyLanguage();
-  else if (['theme', 'motion', 'accent', 'fontsize'].includes(key)) { applyTheme(); render(); }
+  else if (['theme', 'motion', 'accent', 'fontsize', 'look', 'photo'].includes(key)) { applyTheme(); render(); }
   else render();
   if (dlgSettings().open) renderSettings();
   if (key === 'consensus') refresh({ force: true }); // the toggle takes effect now, not at the next scheduled refresh

@@ -973,3 +973,34 @@ html[data-cards='solid'] :is(.card,.panel,.dday,.accs) {
 }
 html[data-cards='solid'] :is(.card,.panel,.dday,.accs)::after { display: none !important; }
 html[data-cards='solid'] :is(.sect-t,.place-btn) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* BUILD 23: ready themes, photo background, harmonised type, bottom nav */
+html[data-look='night'] { --sky-a:#060d1f; --sky-b:#0a1838; --sky-c:#030810; --accent:#b9a2ff; }
+html[data-look='sunset'] { --sky-a:#2a3a6a; --sky-b:#c45a3a; --sky-c:#120e22; --accent:#ff8f4a; }
+html[data-look='snow'] { --sky-a:#506a84; --sky-b:#3b536c; --sky-c:#111d2a; --accent:#8fd4ff; }
+html[data-look='minimal'] { --sky-a:#101820; --sky-b:#101820; --sky-c:#101820; --accent:#e8e8e8; }
+html[data-look='minimal'] .clouds, html[data-look='minimal'] .orb, html[data-look='minimal'] .st { display:none !important; }
+html[data-photo='on'] .sky {
+  background-image: linear-gradient(180deg, rgba(4,12,24,.42), rgba(4,12,24,.78)),
+    url('https://images.unsplash.com/photo-1504608524841-42fe6f032b4b?w=1400&q=70&auto=format&fit=crop');
+  background-size: cover; background-position: center;
+}
+body { letter-spacing: -0.01em; }
+.sect-t, .acc-t, .d-name { letter-spacing: -0.015em; }
+.now-temp, .h-v, .d-max { font-variant-numeric: tabular-nums; }
+.bottom-nav {
+  position: fixed; z-index: 40; inset-inline: 14px; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  max-width: 520px; margin-inline: auto; display: flex; gap: 6px; padding: 7px;
+  border-radius: 999px; background: color-mix(in srgb, var(--card-solid) 88%, transparent);
+  border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(0,0,0,.38);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+}
+.bottom-nav a {
+  flex: 1; text-align: center; padding: 10px 6px; border-radius: 999px;
+  color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px;
+  transition: background .18s, transform .18s var(--spring);
+}
+.bottom-nav a:hover, .bottom-nav a:focus-visible { background: var(--accent-soft); }
+.bottom-nav a:active { transform: scale(.95); }
+.shell { padding-block-end: calc(var(--safe-b) + 96px); }
+html { scroll-behavior: smooth; }

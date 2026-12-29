@@ -24,6 +24,8 @@ const ENUM = {
   accent: ['amber', 'sky', 'violet', 'mint', 'rose'],
   fontsize: ['small', 'normal', 'large'],
   glass: ['on', 'off'],
+  look: ['auto', 'night', 'sunset', 'snow', 'minimal'],
+  photo: ['off', 'on'],
 };
 const BOOL = ['hour12'];
 
@@ -47,6 +49,8 @@ function defaults() {
     accent: 'amber',
     fontsize: 'normal',
     glass: 'on',
+    look: 'auto',
+    photo: 'off',
   };
 }
 

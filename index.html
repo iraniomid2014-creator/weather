@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Skyview — پیش‌بینی هوا</title>
   <meta name="description" content="پیش‌بینی ساعتی و ۱۴ روزه، جزئیات هوا و کیفیت هوا — Hourly and 14-day weather forecast, details and air quality">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com; font-src 'self'; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="theme-color" content="#1f6fb5">
   <meta name="application-name" content="Skyview">
   <meta name="mobile-web-app-capable" content="yes">
@@ -83,6 +83,11 @@
     </main>
 
     <footer class="foot" id="foot"></footer>
+    <nav class="bottom-nav" aria-label="Skyview">
+      <a href="#s-hourly" data-i18n="nav.hourly">ساعتی</a>
+      <a href="#s-daily" data-i18n="nav.daily">روزانه</a>
+      <a href="#s-accs" data-i18n="nav.details">جزئیات</a>
+    </nav>
   </div>
 
   <dialog class="sheet" id="dlg-places" aria-labelledby="dlg-places-t">
