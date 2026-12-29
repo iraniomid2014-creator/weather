@@ -964,3 +964,12 @@ html:not([data-glass='off']) :is(.card,.panel,.dday,.accs) {
 main > .sect { animation-duration: 0.8s; }
 @keyframes sect-in { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 html[data-motion='low'] .now-temp { animation: none; }
+
+/* BUILD 22: solid cards (no glass), living sky unchanged */
+html[data-cards='solid'] :is(.card,.panel,.dday,.accs) {
+  background: var(--card-solid) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: var(--shadow) !important;
+}
+html[data-cards='solid'] :is(.card,.panel,.dday,.accs)::after { display: none !important; }
+html[data-cards='solid'] :is(.sect-t,.place-btn) { -webkit-backdrop-filter: none; backdrop-filter: none; }

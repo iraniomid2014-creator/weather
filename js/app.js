@@ -85,7 +85,8 @@ function setSky(v) {
   root.dataset.sky = cls.slice(4);
   root.dataset.phase = v.ctx.now.phase || (v.ctx.now.isDay ? 'day' : 'night');
   const fxOn = S.effects === 'on' || (S.effects === 'auto' && !lowPerfDevice());
-  root.dataset.glass = 'off'; // glass cards removed at owner's request (2026-12-29)
+  root.dataset.glass = fxOn ? 'on' : 'off';
+  root.dataset.cards = 'solid'; // glass cards removed at owner's request (2026-12-29); sky effects stay
   root.dataset.fx = fxOn ? 'on' : 'off';
   // (re)seed the particles only when the effect really changes — not on every tick
   const effect = I.fxFor(v.ctx.now.code);
