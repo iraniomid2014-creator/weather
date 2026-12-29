@@ -995,13 +995,13 @@ body { letter-spacing: -0.01em; }
   border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(0,0,0,.38);
   -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
 }
-.bottom-nav a {
+.bottom-nav a, .bottom-nav button {
   flex: 1; text-align: center; padding: 10px 6px; border-radius: 999px;
   color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px;
   transition: background .18s, transform .18s var(--spring);
 }
-.bottom-nav a:hover, .bottom-nav a:focus-visible { background: var(--accent-soft); }
-.bottom-nav a:active { transform: scale(.95); }
+.bottom-nav :is(a,button):hover, .bottom-nav :is(a,button):focus-visible { background: var(--accent-soft); }
+.bottom-nav :is(a,button):active { transform: scale(.95); }
 .shell { padding-block-end: calc(var(--safe-b) + 96px); }
 html { scroll-behavior: smooth; }
 
