@@ -1055,3 +1055,7 @@ details.set-group > summary { min-height: 50px; font-size: 14.5px; }
   .set-row .seg { margin-inline-start: auto; justify-content: flex-end; }
   .seg button { flex: 0 1 auto; }
 }
+
+/* BUILD 28: bottom nav removed */
+.bottom-nav { display: none !important; }
+.shell { padding-block-end: calc(var(--safe-b) + 20px); }
