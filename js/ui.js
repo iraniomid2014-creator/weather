@@ -469,6 +469,10 @@ export function settingsHTML({ canInstall, isIOS, standalone, net }) {
       ${row(t('set.theme'), seg('theme', [['auto', 'set.themeAuto'], ['dark', 'set.themeDark'], ['light', 'set.themeLight']], t))}
       ${fa ? row(t('set.digits'), seg('digits', [['fa', '۱۲۳', 1], ['latn', '123', 1]])) : ''}
       ${row(t('set.effects'), seg('effects', [['auto', 'set.fxAuto'], ['on', 'set.fxOn'], ['off', 'set.fxOff']], t), t('set.effectsSub'))}
+      ${row(t('set.motion'), seg('motion', [['low', 'set.motionLow'], ['normal', 'set.motionNormal'], ['high', 'set.motionHigh']], t))}
+      ${row(t('set.accent'), seg('accent', [['amber', 'set.accentAmber'], ['sky', 'set.accentSky'], ['violet', 'set.accentViolet'], ['mint', 'set.accentMint'], ['rose', 'set.accentRose']], t))}
+      ${row(t('set.fontsize'), seg('fontsize', [['small', 'set.fontSmall'], ['normal', 'set.fontNormal'], ['large', 'set.fontLarge']], t))}
+      ${row(t('set.glass'), seg('glass', [['on', 'set.fxOn'], ['off', 'set.fxOff']], t))}
     </section>
     <section class="set-group"><h3>${esc(t('set.units2'))}</h3>
       ${row(t('set.temp'), seg('temp', [['c', '°C', 1], ['f', '°F', 1]]))}

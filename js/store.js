@@ -20,6 +20,10 @@ const ENUM = {
   aqi: ['us', 'eu'],
   effects: ['auto', 'on', 'off'],
   consensus: ['on', 'off'],
+  motion: ['low', 'normal', 'high'],
+  accent: ['amber', 'sky', 'violet', 'mint', 'rose'],
+  fontsize: ['small', 'normal', 'large'],
+  glass: ['on', 'off'],
 };
 const BOOL = ['hour12'];
 
@@ -39,6 +43,10 @@ function defaults() {
     aqi: 'us',
     effects: 'auto',
     consensus: 'on',
+    motion: 'normal',
+    accent: 'amber',
+    fontsize: 'normal',
+    glass: 'on',
   };
 }
 

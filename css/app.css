@@ -925,3 +925,16 @@ html:not([data-glass='off']) :is(.card,.panel,.dday,.accs)::after {
 .acc[open] .acc-body, .acc[open] > div { animation: fadein 0.35s var(--ease-out) both; }
 html[data-glass='off'] :is(.card,.panel,.dday,.accs) { animation: none; }
 html[data-glass='off'] :is(.card,.panel,.dday,.accs)::after { display: none; }
+
+/* BUILD 18: appearance settings — motion intensity, accent colour, text size */
+html[data-motion='low'] main > .sect, html[data-motion='low'] :is(.card,.panel,.dday,.accs),
+html[data-motion='low'] .hcell.now, html[data-motion='low'] .dcell.sel { animation: none; }
+html[data-motion='low'] :is(.card,.panel,.dday,.accs)::after { display: none; }
+html[data-motion='high'] main > .sect { animation-duration: 0.85s; }
+html[data-motion='high'] :is(.card,.panel,.dday,.accs)::after { animation-duration: 4.5s; }
+html[data-accent='sky'] { --accent: #62c7ff; --accent-soft: rgba(98,199,255,0.16); --curve: #62c7ff; --t-now: #62c7ff; }
+html[data-accent='violet'] { --accent: #b9a2ff; --accent-soft: rgba(185,162,255,0.16); --curve: #b9a2ff; --t-now: #b9a2ff; }
+html[data-accent='mint'] { --accent: #55d69a; --accent-soft: rgba(85,214,154,0.16); --curve: #55d69a; --t-now: #55d69a; }
+html[data-accent='rose'] { --accent: #ff8fb3; --accent-soft: rgba(255,143,179,0.16); --curve: #ff8fb3; --t-now: #ff8fb3; }
+html[data-fontsize='small'] body { font-size: 15px; }
+html[data-fontsize='large'] body { font-size: 17.5px; }

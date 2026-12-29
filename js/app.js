@@ -62,7 +62,11 @@ const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
 const effectiveTheme = () => (S.theme === 'auto' ? (darkQuery?.matches ? 'dark' : 'light') : S.theme);
 
 function applyTheme() {
-  document.documentElement.setAttribute('data-theme', effectiveTheme());
+  const root = document.documentElement;
+  root.setAttribute('data-theme', effectiveTheme());
+  root.dataset.motion = S.motion;
+  root.dataset.accent = S.accent;
+  root.dataset.fontsize = S.fontsize;
   fx?.reseed();
   syncThemeColor();
 }
@@ -81,7 +85,7 @@ function setSky(v) {
   root.dataset.sky = cls.slice(4);
   root.dataset.phase = v.ctx.now.phase || (v.ctx.now.isDay ? 'day' : 'night');
   const fxOn = S.effects === 'on' || (S.effects === 'auto' && !lowPerfDevice());
-  root.dataset.glass = fxOn ? 'on' : 'off';
+  root.dataset.glass = fxOn && S.glass === 'on' ? 'on' : 'off';
   root.dataset.fx = fxOn ? 'on' : 'off';
   // (re)seed the particles only when the effect really changes — not on every tick
   const effect = I.fxFor(v.ctx.now.code);
@@ -714,7 +718,7 @@ function applyLanguage() {
 function onSetting(key, value) {
   if (!setSetting(key, value)) return;
   if (key === 'lang') applyLanguage();
-  else if (key === 'theme') applyTheme();
+  else if (['theme', 'motion', 'accent', 'fontsize'].includes(key)) { applyTheme(); render(); }
   else render();
   if (dlgSettings().open) renderSettings();
   if (key === 'consensus') refresh({ force: true }); // the toggle takes effect now, not at the next scheduled refresh
