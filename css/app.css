@@ -938,3 +938,29 @@ html[data-accent='mint'] { --accent: #55d69a; --accent-soft: rgba(85,214,154,0.1
 html[data-accent='rose'] { --accent: #ff8fb3; --accent-soft: rgba(255,143,179,0.16); --curve: #ff8fb3; --t-now: #ff8fb3; }
 html[data-fontsize='small'] body { font-size: 15px; }
 html[data-fontsize='large'] body { font-size: 17.5px; }
+
+/* BUILD 19: tangible redesign touches — gradient hero temperature, accent
+   section titles, deeper glass and a stronger entrance. */
+.now-temp {
+  background: linear-gradient(180deg, #ffffff 20%, color-mix(in srgb, var(--accent) 72%, #ffffff) 90%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(0,0,0,0.35));
+  animation: temp-in 0.9s var(--spring) both;
+}
+:root[data-theme='light'] .now-temp {
+  background: linear-gradient(180deg, #0d1f33 25%, color-mix(in srgb, var(--accent) 80%, #0d1f33) 95%);
+  -webkit-background-clip: text; background-clip: text;
+}
+@keyframes temp-in { from { opacity: 0; transform: translateY(18px) scale(0.96); } to { opacity: 1; transform: none; } }
+.sect-t {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 34%, transparent), var(--chip) 70%);
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.card, .panel, .dday, .accs { border-radius: 26px; }
+html:not([data-glass='off']) :is(.card,.panel,.dday,.accs) {
+  box-shadow: var(--glass-hi), 0 18px 44px rgba(0,0,0,0.34), inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+main > .sect { animation-duration: 0.8s; }
+@keyframes sect-in { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+html[data-motion='low'] .now-temp { animation: none; }
