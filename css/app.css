@@ -1004,3 +1004,25 @@ body { letter-spacing: -0.01em; }
 .bottom-nav a:active { transform: scale(.95); }
 .shell { padding-block-end: calc(var(--safe-b) + 96px); }
 html { scroll-behavior: smooth; }
+
+/* BUILD 24: tidy settings — grouped cards, clear rows, pill choices */
+#settings-body { display: grid; gap: 16px; }
+.set-group {
+  background: var(--card-solid); border: 1px solid var(--line); border-radius: 22px;
+  padding: 6px 16px 10px; box-shadow: var(--shadow);
+}
+.set-group > h3 {
+  font-size: 13px; font-weight: 800; color: var(--accent);
+  padding-block: 12px 4px; letter-spacing: .01em;
+}
+.set-row { min-height: 58px; padding-block: 9px; gap: 10px 14px; }
+.set-row > .lbl { font-size: 15px; font-weight: 650; }
+.set-row .sub { font-size: 12px; margin-block-start: 2px; }
+.seg { border-radius: 999px; padding: 4px; gap: 3px; flex-wrap: wrap; justify-content: flex-end; }
+.seg button { border-radius: 999px; min-height: 38px; padding-inline: 13px; font-size: 13.5px; }
+.seg button[aria-checked='true'] { box-shadow: 0 4px 14px -4px color-mix(in srgb, var(--accent) 75%, transparent); }
+@media (max-width: 560px) {
+  .set-row { flex-direction: column; align-items: stretch; }
+  .set-row .seg { margin-inline-start: 0; justify-content: flex-start; }
+  .seg button { flex: 1 1 auto; }
+}
