@@ -875,3 +875,28 @@ html[data-glass='off'] .card, html[data-glass='off'] .panel, html[data-glass='of
   #fx, .flash { display: none; }
   .shoot { display: none !important; }
 }
+
+/* ------------------------------------------------- motion polish (BUILD 16)
+   Spring-like easing and gentle entrances, inspired by modern UI motion
+   libraries but hand-written: no extra weight, formulas/structure untouched. */
+:root { --spring: cubic-bezier(0.34, 1.4, 0.4, 1); --ease-out: cubic-bezier(0.22, 1, 0.36, 1); }
+main > .sect { animation: sect-in 0.55s var(--ease-out) both; }
+main > .sect:nth-child(2) { animation-delay: 0.06s; }
+main > .sect:nth-child(3) { animation-delay: 0.12s; }
+main > .sect:nth-child(4) { animation-delay: 0.18s; }
+main > .sect:nth-child(n+5) { animation-delay: 0.24s; }
+@keyframes sect-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+button, .dcell, .place-btn, .icon-btn { transition: transform 0.18s var(--spring), background 0.15s, border-color 0.15s, box-shadow 0.2s; }
+button:active, .place-btn:active, .icon-btn:active { transform: scale(0.96); }
+.dcell:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .dcell:hover { transform: translateY(-2px); }
+  .card:hover, .panel:hover { box-shadow: 0 14px 38px rgba(0, 0, 0, 0.34); }
+}
+.card, .panel, .dday, .accs { transition: box-shadow 0.25s var(--ease-out); }
+.acc[open] > summary .acc-ic { transform: scale(1.06); }
+.acc-ic { transition: transform 0.25s var(--spring); }
+.hcell.now { animation: now-in 0.6s var(--spring) both; }
+@keyframes now-in { from { transform: scale(0.94); } to { transform: scale(1); } }
+.vbar i { transition: inset-block-start 0.7s var(--ease-out), inset-block-end 0.7s var(--ease-out); }
+html[data-glass='off'] main > .sect, html[data-glass='off'] .hcell.now { animation: none; }
