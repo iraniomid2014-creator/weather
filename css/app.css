@@ -1042,3 +1042,16 @@ details.set-group > summary::after {
 details.set-group[open] > summary::after { transform: rotate(180deg); }
 details.set-group[open] { padding-bottom: 10px; }
 details.set-group .set-row:last-child { border-block-end: 0; }
+
+/* BUILD 27: compact, elegant settings rows */
+details.set-group > summary { min-height: 50px; font-size: 14.5px; }
+.set-row { min-height: 44px; padding-block: 6px; gap: 6px 12px; }
+.set-row > .lbl { font-size: 14px; }
+.set-row .sub { font-size: 11.5px; }
+.seg { padding: 3px; }
+.seg button { min-height: 34px; padding-inline: 11px; font-size: 13px; }
+@media (max-width: 560px) {
+  .set-row { flex-direction: row; align-items: center; }
+  .set-row .seg { margin-inline-start: auto; justify-content: flex-end; }
+  .seg button { flex: 0 1 auto; }
+}
